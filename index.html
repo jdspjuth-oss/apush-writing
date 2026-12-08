@@ -348,7 +348,7 @@ const yearsIn=s=>(s.match(/\b(1[4-9]\d\d|20[0-2]\d)\b/g)||[]).map(Number);
 const SIG=/\b(because|which|this (?:shows|led|meant|caused|means|proves|demonstrates|resulted)|as a result|therefore|thus|led to|resulted in|demonstrat\w+|shows? that|so that|since|reason|despite|however|meaning|allowed|enabled|forced|undermin\w+|reinforc\w+)\b/gi;
 const STOP=new Set(['American','Americans','African','United','States','America','Black','White','Native','South','Southern','North','Northern','Union','Although','Because','However','The','This','These','Those','Document','Doc','I','In','It','He','She','They','During','After','Before','Congress','Britain','British','European','Europe']);
 function norm(t){return t.replace(/[’‘]/g,"'").replace(/[–—]/g,'-')}
-function events(t){const x=norm(t),out=[];if(!x.trim())return out;TPE.forEach(r=>{if(r.re.some(q=>q.test(x)))out.push(r)});return out}
+const _ec=new Map();function events(t){const x=norm(t);if(_ec.has(x))return _ec.get(x);const out=[];if(x.trim())TPE.forEach(r=>{if(r.re.some(q=>q.test(x)))out.push(r)});_ec.set(x,out);if(_ec.size>300)_ec.delete(_ec.keys().next().value);return out}
 function rs(e){return e.s===e.e?String(e.s):e.s+'-'+(e.op?'on':e.e)}
 function capTerms(t){const set=new Set();const re=/(?:^|[^.!?]\s+|,\s+|\(\s*)([A-Z][a-z]+(?:\s+(?:of|v\.|the|and)?\s*[A-Z][a-z]+)*)/g;let m;
  // mid-sentence capitalized phrases only
@@ -507,7 +507,8 @@ function render(){
  if(E.apLines){const t2=document.createElement('table');E.apLines.forEach(l=>{const tr=t2.insertRow();tr.insertCell().textContent=l[0];tr.insertCell().textContent=l[1]});out.append(t2)}
  out.append(mk('p',E.cb,'note'));
 }
-function update(){autoParas();render();saveDraft();$('saved').textContent=ST.prompt?'Draft saved in this browser.':'Pick or write a prompt to save your draft.'}
+let _ut;function update(){clearTimeout(_ut);_ut=setTimeout(updateNow,200)}
+function updateNow(){autoParas();render();saveDraft();$('saved').textContent=ST.prompt?'Draft saved in this browser.':'Pick or write a prompt to save your draft.'}
 
 // boot
 $('src').onchange=()=>{ST.src=$('src').value;if(ST.src!=='bank'){ST.stim=null;ST.inf=false;ST.cr='';showCur()}buildUI()};
