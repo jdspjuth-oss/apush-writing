@@ -365,8 +365,8 @@ function wflags(kind,t){
  if(kind==='ctx'){
   ev.filter(e=>e.s>a).forEach(e=>out.push({lvl:e.c>=2?'miss':'soft',m:'Mentions '+e.lab+' ('+rs(e)+'), which starts after the first year of the window ('+a+').'}));
   ys.filter(y=>y>a).forEach(y=>out.push({lvl:'miss',m:'Uses the year '+y+', after '+a+'.'}));
-  const lb=ev.filter(e=>!e.op&&e.e<a-100);ys.filter(y=>y<a-100).forEach(y=>lb.push({lab:'the year '+y}));
-  lb.forEach(e=>out.push({lvl:'soft',m:e.lab+' reaches back more than 100 years before '+a+'. This can cost half a point.'}));
+  const lb=ev.filter(e=>!e.op&&e.e<a-50);ys.filter(y=>y<a-50).forEach(y=>lb.push({lab:'the year '+y}));
+  lb.forEach(e=>out.push({lvl:'soft',m:e.lab+' reaches back more than 50 years before '+a+'. That is sometimes fine, but make sure it directly sets up this prompt. If it does not, it may not count as context.'}));
  }else if(kind==='body'){
   ev.filter(e=>(!e.op&&e.e<a)||e.s>b).forEach(e=>out.push({lvl:e.c>=2?'miss':'soft',m:e.lab+' ('+rs(e)+') is outside the window '+a+'–'+b+'. '+(e.c>=2?'It will not count as evidence.':'Check this date. It may not count.')}));
   ys.filter(y=>y<a||y>b).forEach(y=>out.push({lvl:'miss',m:'The year '+y+' is outside the window '+a+'–'+b+'.'}));
