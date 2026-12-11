@@ -108,7 +108,11 @@ table.r th{font:500 .72rem/1.2 var(--font-mono);color:var(--muted);text-transfor
 <div class="card est" aria-live="polite"><h2>Approximate score</h2><div id="est"></div></div>
 </aside></div>
 
-<div class="btns row"><button id="copy">Copy whole essay</button><button id="clear">Clear this prompt</button><span class="note" id="saved"></span></div>
+<div class="btns row"><button id="copy" class="primary">Copy whole essay</button><button id="dl">Download as .txt</button><button id="clear">Clear this prompt</button><span class="note" id="saved"></span></div>
+<section class="card" id="exp" hidden aria-labelledby="exph"><div class="card-h"><h2 id="exph">Your essay to send</h2><button id="expclose">Close</button></div>
+<p class="note" id="expmsg" role="status"></p>
+<textarea id="exptxt" readonly rows="14" aria-label="Full essay text to send to your teacher"></textarea>
+<div class="row"><button id="expsel">Select all</button><button id="expcopy">Copy again</button></div></section>
 <details><summary>How the estimate works</summary>
 <p class="note" style="margin-top:8px">The page counts format, sentences, specific terms, dates and linking words. It cannot judge whether your facts are accurate or whether your reasoning is good, so treat the score as a range and not a grade. The page checks terms, people and events against the class vocabulary lists (about 980 entries). Anything not on those lists shows as “not checked”. Each listed term also has a one-line description, a topic and the AP course themes it fits. Under each box, “What your evidence is” shows what the page thinks each term means, and the page compares the themes of your evidence with the themes of the prompt and your thesis. A match does not mean the evidence is used correctly, and a “check it connects” note does not mean it is wrong. Fact checks look for four common mistakes: the wrong person or group doing something, a year written next to a term that does not match it, cause and effect in the wrong order, and “during” the wrong event. They catch many mistakes but not all, so a clean result does not prove your facts are right. Your teacher gives the real grade.</p>
 <div class="tw"><table class="r"><thead><tr><th>Type</th><th>Class rubric</th><th>AP rubric</th></tr></thead><tbody>
@@ -597,10 +601,25 @@ function updateNow(){autoParas();render();saveDraft();$('saved').textContent=ST.
 $('src').onchange=()=>{ST.src=$('src').value;if(ST.src!=='bank'){ST.stim=null;ST.inf=false;ST.cr='';showCur()}buildUI()};
 $('rub').onchange=()=>{ST.rub=$('rub').value;buildDocs();update()};
 ['ws','we'].forEach(id=>$(id).addEventListener('input',()=>{ST.s=+$('ws').value||ST.s;ST.e=+$('we').value||ST.e;showCur();update()}));
-$('copy').onclick=async()=>{
+function essayText(){try{clearTimeout(_ut);updateNow()}catch(e){}
+ const v=id=>((($(id)||{}).value)||'').trim();
  const fl=[...document.querySelectorAll('#flags .flag')].map(d=>d.innerText.trim()).filter(x=>x&&!/^Nothing flagged|^Flags appear/.test(x));
- const txt='Prompt: '+ST.prompt+'\nWindow: '+ST.s+'–'+ST.e+'\n\n'+fieldList().map(f=>DEFS[f].t+'\n'+(($('f_'+f)||{}).value||'').trim()).join('\n\n')+(fl.length?'\n\n---\nFlags from the practice page (not checked by a person):\n- '+fl.join('\n- '):'');
- try{await navigator.clipboard.writeText(txt);$('saved').textContent='Copied.'}catch(e){$('saved').textContent='Copy blocked. Select the text in each box and copy it.'}};
+ let txt=ST.type+' · '+((UNITS.find(u=>u.id===ST.unit)||{}).n||'')+'\nPrompt: '+ST.prompt+'\nWindow: '+ST.s+'–'+ST.e+'\n\n'+fieldList().map(f=>DEFS[f].t+'\n'+(v('f_'+f)||'(blank)')).join('\n\n');
+ if(ST.type==='DBQ'){const dl=i=>ST.rub==='24'?String.fromCharCode(65+i):String(i+1);const nm={n:'Analysis',h:'Historical situation',i:'Intended audience',p:'Purpose',v:'Point of view'};const docs=[];
+  for(let i=0;i<ST.dn;i++){const parts=['n','h','i','p','v'].filter(k=>v('d'+i+'_'+k)).map(k=>nm[k]+': '+v('d'+i+'_'+k));if(parts.length)docs.push('Document '+dl(i)+'\n'+parts.join('\n'))}
+  if(docs.length)txt+='\n\n---\nDocument notes\n\n'+docs.join('\n\n')}
+ if(fl.length)txt+='\n\n---\nFlags from the practice page (not checked by a person):\n- '+fl.join('\n- ');
+ return txt}
+async function copyText(t){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
+ try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,t.length);const ok=document.execCommand('copy');ta.remove();return !!ok}catch(e){return false}}
+function selectExport(){const t=$('exptxt');t.focus();t.select();try{t.setSelectionRange(0,t.value.length)}catch(e){}}
+async function doCopy(){const t=essayText();$('exptxt').value=t;$('exp').hidden=false;const ok=await copyText(t);
+ $('expmsg').textContent=ok?'Copied. Open your email, paste it (Ctrl+V, or Cmd+V on a Mac or iPad) and send it to your teacher. The full text is below so you can check it.':'Your browser blocked automatic copying. The text below is selected: press Ctrl+C (Cmd+C on a Mac or iPad) to copy it, then paste it into an email to your teacher. On a phone or iPad, press and hold the text and choose Copy.';
+ $('saved').textContent=ok?'Copied.':'';if(!ok)selectExport();$('exp').scrollIntoView({block:'nearest',behavior:'smooth'})}
+$('copy').onclick=doCopy;$('expcopy').onclick=doCopy;
+$('expsel').onclick=selectExport;$('expclose').onclick=()=>{$('exp').hidden=true};
+(function(){let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}$('dl').hidden=framed})();
+$('dl').onclick=()=>{const t=essayText();$('exptxt').value=t;try{const b=new Blob([t],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=('APUSH '+ST.type+' Unit '+ST.unit+'.txt').replace(/[^A-Za-z0-9 ._-]/g,'');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);$('saved').textContent='Downloaded.'}catch(e){$('exp').hidden=false;$('expmsg').textContent='Download did not work here. The text is selected below: copy it instead.';selectExport()}};
 let cc=false;
 $('clear').onclick=()=>{if(!cc){cc=true;$('clear').textContent='Click again to erase this prompt';setTimeout(()=>{cc=false;$('clear').textContent='Clear this prompt'},4000);return}
  cc=false;$('clear').textContent='Clear this prompt';allIds().forEach(id=>{const el=$(id);if(el)el.value=''});update()};
